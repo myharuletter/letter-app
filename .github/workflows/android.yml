@@ -17,13 +17,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: unzip -q haru-hantong-android.zip
+      - run: if [ -f grace-letter-android.zip ]; then unzip -q grace-letter-android.zip; else unzip -q haru-hantong-android.zip; fi
       - run: npm ci && npx cap sync android
         working-directory: haru
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: haru/android
       - run: |
-          cp haru/android/app/build/outputs/apk/debug/app-debug.apk haru-hantong.apk
-          gh release create "v${{ github.run_number }}" haru-hantong.apk --target "${{ github.sha }}" --title "하루 한 통 ${{ github.run_number }}"
+          cp haru/android/app/build/outputs/apk/debug/app-debug.apk grace-letter.apk
+          gh release create "v${{ github.run_number }}" grace-letter.apk --target "${{ github.sha }}" --title "은혜 한 통 ${{ github.run_number }}"
         env:
           GH_TOKEN: ${{ github.token }}
