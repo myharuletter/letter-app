@@ -7,6 +7,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -22,8 +25,17 @@ jobs:
         working-directory: haru
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: haru/android
+      - name: 스토어용 파일
+        if: env.KEYSTORE_BASE64 != '' && env.KEYSTORE_PASSWORD != ''
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -di > "$RUNNER_TEMP/upload.p12"
+          export UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.p12"
+          ./gradlew bundleRelease --no-daemon
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep "jar verified"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/grace-letter.aab"
+        working-directory: haru/android
       - run: |
           cp haru/android/app/build/outputs/apk/debug/app-debug.apk grace-letter.apk
-          gh release create "v${{ github.run_number }}" grace-letter.apk --target "${{ github.sha }}" --title "은혜 한 통 ${{ github.run_number }}"
+          gh release create "v${{ github.run_number }}" $(ls grace-letter.apk grace-letter.aab 2>/dev/null) --target "${{ github.sha }}" --title "은혜 한 통 ${{ github.run_number }}"
         env:
           GH_TOKEN: ${{ github.token }}
